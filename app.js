@@ -1,4 +1,3 @@
-
 alert("VERSION TEST 2026-12-26");
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder();
