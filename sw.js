@@ -1,4 +1,3 @@
-
 const CACHE_NAME = "sayna-license-pwa-v2";
 
 const FILES = [
