@@ -1,4 +1,4 @@
-```javascript
+javascript
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder();
 const KS = "sayna_key_v1";
@@ -447,4 +447,4 @@ if (
     navigator.serviceWorker.register("./sw.js");
   });
 }
-```
+
