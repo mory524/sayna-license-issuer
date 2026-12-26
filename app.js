@@ -343,11 +343,12 @@ $("generate").onclick = async () => {
 
     render();
 
-  } catch (e) {
+    } catch (e) {
     $("resultArea").hidden = false;
 
     $("resultStatus").textContent =
-      "خطا: " + e.message;
+      "آزمایش نسخه جدید کد اجرا شد: " +
+      e.name + " | " + e.message;
   }
 };
 
