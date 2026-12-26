@@ -1,8 +1,22 @@
 const $=id=>document.getElementById(id), enc=new TextEncoder(), KS="sayna_key_v1", HS="sayna_hist_v1";let stored=JSON.parse(localStorage.getItem(KS)||"null"),key=null,last="";
 const types={trial:30,"6month":180,"1year":365,"5year":1825,lifetime:null};
-const b64u=b=>{let s="";for(const x of new Uint8Array(b))s+=String.fromCharCode(x);return btoa(s).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"")};
-const un64=s=>{s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
-const pemBytes=s=>{const x=s.replace(/-----[^-]+-----/g,"").replace(/\\s/g,"");return un64(x)};
+const b64u=b=>{
+  let s="";
+  for(const x of new Uint8Array(b)) s+=String.fromCharCode(x);
+  return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
+};
+const un64=s=>{
+  s=s.replace(/-/g,"+").replace(/_/g,"/");
+  while(s.length%4) s+="=";
+  return Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+};
+const pemBytes=s=>{
+  const x=s
+    .replace(/-----BEGIN PRIVATE KEY-----/g,"")
+    .replace(/-----END PRIVATE KEY-----/g,"")
+    .replace(/\s/g,"");
+  return un64(x);
+};
 async function aesKey(pass,salt){const m=await crypto.subtle.importKey("raw",enc.encode(pass),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:310000,hash:"SHA-256"},m,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
 async function importKey(buf){return crypto.subtle.importKey("pkcs8",buf,{name:"RSA-PSS",hash:"SHA-256"},false,["sign"])}
 $("issueDate").value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
@@ -12,7 +26,7 @@ $("removeKey").onclick=()=>{localStorage.removeItem(KS);stored=null;key=null;$("
 async function getKey(){if(!stored)throw Error("ابتدا کلید خصوصی را راه‌اندازی کنید.");if(key)return key;const p=$("passphrase").value;if(!p)throw Error("رمز عبور کلید را وارد کنید.");const a=await aesKey(p,un64(stored.salt)),raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:un64(stored.iv)},a,un64(stored.cipher));key=await importKey(raw);return key}
 function addDays(s,n){let d=new Date(s+"T00:00:00");d.setDate(d.getDate()+n);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
 async function compress(s){if(!window.CompressionStream)throw Error("Safari این نسخه از فشرده‌سازی لازم پشتیبانی نمی‌کند؛ iOS را به‌روز کنید.");const c=new CompressionStream("deflate"),w=c.writable.getWriter();w.write(enc.encode(s));w.close();return new Uint8Array(await new Response(c.readable).arrayBuffer())}
-async function issue(data){const z=await compress(JSON.stringify(data)),sig=new Uint8Array(await crypto.subtle.sign({name:"RSA-PSS",saltLength:saltLength:222},await getKey(),z)),all=new Uint8Array(sig.length+z.length);all.set(sig);all.set(z,sig.length);return b64u(all)}
+async function issue(data){const z=await compress(JSON.stringify(data)),sig=new Uint8Array(await crypto.subtle.sign({name:"RSA-PSS",saltLength:222},await getKey(),z)),all=new Uint8Array(sig.length+z.length);all.set(sig);all.set(z,sig.length);return b64u(all)}
 $("generate").onclick=async()=>{try{const customer=$("customer").value.trim(),phone=$("phone").value.trim(),fp=$("fingerprint").value.trim().toUpperCase(),type=$("licenseType").value,issueDate=$("issueDate").value,notes=$("notes").value.trim();if(!customer||!issueDate||fp.length<10)throw Error("نام مشتری، تاریخ و اثر انگشت حداقل ۱۰ نویسه‌ای لازم است.");const days=types[type],expire=days===null?null:addDays(issueDate,days);const data={version:"1",hardware_fingerprint:fp,license_type:type,customer_name:customer,customer_phone:phone,issue_date:issueDate,expire_date:expire,duration_days:days,notes};last=await issue(data);$("licenseCode").value=last;$("resultArea").hidden=false;$("resultStatus").textContent=expire?"مجوز تولید شد؛ انقضا: "+expire:"مجوز مادام‌العمر تولید شد.";const h=JSON.parse(localStorage.getItem(HS)||"[]");h.unshift({customer,type,issueDate,expire,code:last});localStorage.setItem(HS,JSON.stringify(h.slice(0,100)));render()}catch(e){$("resultArea").hidden=false;$("resultStatus").textContent="خطا: "+(e.name==="OperationError"?"رمز عبور اشتباه است یا کلید معتبر نیست.":e.message)}};
 $("copyCode").onclick=async()=>{try{await navigator.clipboard.writeText(last);$("resultStatus").textContent="کد کپی شد."}catch{$("licenseCode").select();document.execCommand("copy")}};
 $("saveFile").onclick=()=>{const u=URL.createObjectURL(new Blob([last],{type:"text/plain"})),a=document.createElement("a");a.href=u;a.download="license.dat";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
