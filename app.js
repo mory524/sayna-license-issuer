@@ -257,7 +257,7 @@ async function issue(data) {
     signature = await crypto.subtle.sign(
       {
         name: "RSA-PSS",
-        saltLength: 222
+        saltLength: 32
       },
       signingKey,
       z
