@@ -1,9 +1,10 @@
 javascript
+alert("VERSION TEST 2026-12-26");
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder();
 const KS = "sayna_key_v1";
 const HS = "sayna_hist_v1";
-alert("VERSION TEST 2026-12-26");
+
 
 let stored = JSON.parse(localStorage.getItem(KS) || "null");
 let key = null;
