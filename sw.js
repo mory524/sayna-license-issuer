@@ -1,4 +1,4 @@
-```javascript
+javascript
 const CACHE_NAME = "sayna-license-pwa-v2";
 
 const FILES = [
@@ -76,4 +76,4 @@ self.addEventListener("fetch", event => {
       })
   );
 });
-```
+
